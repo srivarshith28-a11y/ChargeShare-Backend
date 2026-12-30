@@ -18,6 +18,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
         SELECT r
         FROM Review r
         JOIN FETCH r.customer
+        JOIN FETCH r.charger
         WHERE r.charger.id = :chargerId
         ORDER BY r.createdAt DESC
         """)

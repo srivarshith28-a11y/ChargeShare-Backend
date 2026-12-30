@@ -51,14 +51,26 @@ public class SecurityConfig {
                     HttpMethod.OPTIONS, "/**"
                 ).permitAll()
 
-                // Backend health check.
+                // Backend health check and error dispatch.
                 .requestMatchers(
                     HttpMethod.GET, "/"
                 ).permitAll()
+                .requestMatchers("/error").permitAll()
 
-                // Public charger search.
+                // Protected host charger management must stay authenticated before public detail pattern.
+                .requestMatchers(
+                    HttpMethod.GET, "/api/chargers/mine"
+                ).authenticated()
+
+                // Public charger search, connector options, and charger details.
                 .requestMatchers(
                     HttpMethod.GET, "/api/chargers"
+                ).permitAll()
+                .requestMatchers(
+                    HttpMethod.GET, "/api/chargers/connectors"
+                ).permitAll()
+                .requestMatchers(
+                    HttpMethod.GET, "/api/chargers/{id:[0-9]+}"
                 ).permitAll()
 
                 // Public charger reviews.
@@ -66,9 +78,12 @@ public class SecurityConfig {
                     HttpMethod.GET, "/api/reviews/charger/**"
                 ).permitAll()
 
-                // Public payment QR images.
+                // Public payment QR and local parking photo images.
                 .requestMatchers(
                     HttpMethod.GET, "/payment-qr/**"
+                ).permitAll()
+                .requestMatchers(
+                    HttpMethod.GET, "/charger-photos/**"
                 ).permitAll()
 
                 // Host signup and login.

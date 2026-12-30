@@ -27,7 +27,7 @@ public class Notification {
     private Long relatedBookingId;
 
     @Column(name = "is_read", nullable = false)
-private boolean read = false;
+    private boolean read = false;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

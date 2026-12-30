@@ -1,15 +1,27 @@
 package com.chargeshare.backend;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "chargers")
@@ -33,6 +45,28 @@ public class Charger {
     private String vehicleType;
     private double pricePerHour;
     private boolean available = true;
+
+    @Column(name = "power_output_kw")
+    private Double powerOutputKw;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "charger_connectors",
+            joinColumns = @JoinColumn(name = "charger_id")
+    )
+    @Enumerated(EnumType.STRING)
+    @Column(name = "connector_type", nullable = false, length = 30)
+    private Set<ConnectorType> connectorTypes = new LinkedHashSet<>();
+
+    @JsonIgnore
+    @OneToMany(
+            mappedBy = "charger",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.LAZY
+    )
+    @OrderBy("displayOrder ASC, id ASC")
+    private List<ChargerPhoto> photos = new ArrayList<>();
 
     @Column(name = "payment_qr_path", length = 500)
     private String paymentQrPath;
@@ -63,6 +97,10 @@ public class Charger {
     public String getVehicleType() { return vehicleType; }
     public double getPricePerHour() { return pricePerHour; }
     public boolean isAvailable() { return available; }
+    public Double getPowerOutputKw() { return powerOutputKw; }
+    public Set<ConnectorType> getConnectorTypes() { return connectorTypes; }
+    @JsonIgnore
+    public List<ChargerPhoto> getPhotos() { return photos; }
     public String getPaymentQrPath() { return paymentQrPath; }
 
     @JsonIgnore
@@ -76,6 +114,13 @@ public class Charger {
     public void setVehicleType(String vehicleType) { this.vehicleType = vehicleType; }
     public void setPricePerHour(double pricePerHour) { this.pricePerHour = pricePerHour; }
     public void setAvailable(boolean available) { this.available = available; }
+    public void setPowerOutputKw(Double powerOutputKw) { this.powerOutputKw = powerOutputKw; }
+    public void setConnectorTypes(Set<ConnectorType> connectorTypes) {
+        this.connectorTypes = connectorTypes == null
+                ? new LinkedHashSet<>()
+                : new LinkedHashSet<>(connectorTypes);
+    }
+    public void setPhotos(List<ChargerPhoto> photos) { this.photos = photos; }
     public void setPaymentQrPath(String paymentQrPath) { this.paymentQrPath = paymentQrPath; }
     public void setHost(HostAccount host) { this.host = host; }
 }

@@ -1,7 +1,8 @@
-
 package com.chargeshare.backend;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 public class BookingResponse {
 
@@ -11,9 +12,14 @@ public class BookingResponse {
     private String city;
     private String address;
     private String vehicleType;
+    private Double powerOutputKw;
+    private List<String> connectorTypes;
+    private List<Map<String, String>> connectors;
     private String customerName;
     private String customerEmail;
+    private String hostName;
     private String hostEmail;
+    private String hostMobileNumber;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private double totalPrice;
@@ -43,14 +49,29 @@ public class BookingResponse {
     public String getVehicleType() { return vehicleType; }
     public void setVehicleType(String vehicleType) { this.vehicleType = vehicleType; }
 
+    public Double getPowerOutputKw() { return powerOutputKw; }
+    public void setPowerOutputKw(Double powerOutputKw) { this.powerOutputKw = powerOutputKw; }
+
+    public List<String> getConnectorTypes() { return connectorTypes; }
+    public void setConnectorTypes(List<String> connectorTypes) { this.connectorTypes = connectorTypes; }
+
+    public List<Map<String, String>> getConnectors() { return connectors; }
+    public void setConnectors(List<Map<String, String>> connectors) { this.connectors = connectors; }
+
     public String getCustomerName() { return customerName; }
     public void setCustomerName(String customerName) { this.customerName = customerName; }
 
     public String getCustomerEmail() { return customerEmail; }
     public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
 
+    public String getHostName() { return hostName; }
+    public void setHostName(String hostName) { this.hostName = hostName; }
+
     public String getHostEmail() { return hostEmail; }
     public void setHostEmail(String hostEmail) { this.hostEmail = hostEmail; }
+
+    public String getHostMobileNumber() { return hostMobileNumber; }
+    public void setHostMobileNumber(String hostMobileNumber) { this.hostMobileNumber = hostMobileNumber; }
 
     public LocalDateTime getStartTime() { return startTime; }
     public void setStartTime(LocalDateTime startTime) { this.startTime = startTime; }

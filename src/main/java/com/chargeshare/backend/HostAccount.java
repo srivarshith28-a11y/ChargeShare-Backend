@@ -25,6 +25,9 @@ public class HostAccount {
     @Column(nullable = false, length = 100)
     private String fullName;
 
+    @Column(name = "mobile_number", length = 20)
+    private String mobileNumber;
+
     public HostAccount() {
     }
 
@@ -32,6 +35,17 @@ public class HostAccount {
         this.fullName = fullName;
         this.email = email;
         this.password = password;
+    }
+
+    public HostAccount(
+            String fullName,
+            String email,
+            String password,
+            String mobileNumber) {
+        this.fullName = fullName;
+        this.email = email;
+        this.password = password;
+        this.mobileNumber = mobileNumber;
     }
 
     public Long getId() {
@@ -50,6 +64,10 @@ public class HostAccount {
         return fullName;
     }
 
+    public String getMobileNumber() {
+        return mobileNumber;
+    }
+
     public void setEmail(String email) {
         this.email = email;
     }
@@ -60,5 +78,9 @@ public class HostAccount {
 
     public void setFullName(String fullName) {
         this.fullName = fullName;
+    }
+
+    public void setMobileNumber(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
     }
 }

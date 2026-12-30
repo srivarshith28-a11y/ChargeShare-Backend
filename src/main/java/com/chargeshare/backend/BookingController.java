@@ -18,7 +18,8 @@ import java.util.Map;
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:5175",
-    "http://localhost:5176"
+    "http://localhost:5176",
+    "https://charge-share-frontend.vercel.app"
 })
 public class BookingController {
 
@@ -512,12 +513,21 @@ public class BookingController {
         response.setCity(charger.getCity());
         response.setAddress(charger.getAddress());
         response.setVehicleType(charger.getVehicleType());
+        response.setPowerOutputKw(charger.getPowerOutputKw());
+
+        List<ConnectorType> types = charger.getConnectorTypes() == null
+                ? List.of()
+                : List.copyOf(charger.getConnectorTypes());
+        response.setConnectorTypes(types.stream().map(ConnectorType::name).toList());
+        response.setConnectors(types.stream().map(ConnectorType::toOption).toList());
 
         response.setCustomerName(customer.getFullName());
         response.setCustomerEmail(customer.getEmail());
 
         if (charger.getHost() != null) {
+            response.setHostName(charger.getHost().getFullName());
             response.setHostEmail(charger.getHost().getEmail());
+            response.setHostMobileNumber(charger.getHost().getMobileNumber());
         }
 
         response.setStartTime(booking.getStartTime());
