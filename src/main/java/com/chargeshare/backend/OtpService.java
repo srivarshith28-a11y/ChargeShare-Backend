@@ -83,7 +83,7 @@ public class OtpService {
 
         otpRepository.invalidateActiveOtps(email, role);
 
-        String otpCode = String.format("%06d", secureRandom.nextInt(1_000_000));
+        String otpCode = String.format(java.util.Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
 
         OtpVerification record = new OtpVerification();
         record.setEmail(email);
@@ -96,7 +96,7 @@ public class OtpService {
 
         otpRepository.save(record);
 
-        emailService.sendOtpEmail(email, recipientName, role, otpCode, EXPIRY_MINUTES);
+        emailService.sendOtpEmail(email, recipientName, mailRole(role), otpCode, EXPIRY_MINUTES);
 
         return new OtpChallengeInfo(EXPIRY_MINUTES * 60, RESEND_COOLDOWN_SECONDS);
     }
@@ -187,7 +187,12 @@ public class OtpService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
+    private String mailRole(String role) {
+        return role.endsWith("_SIGNUP") ? role.substring(0, role.length() - 7) : role;
+    }
+
     private String normalizeRole(String role) {
+        if ("HOST_SIGNUP".equals(role) || "CUSTOMER_SIGNUP".equals(role)) return role;
         if (!"HOST".equals(role) && !"CUSTOMER".equals(role)) {
             throw new IllegalArgumentException("Unsupported account role for OTP.");
         }

@@ -25,6 +25,15 @@ public class CustomerAccount {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "mobile_number", length = 20, unique = true)
+    private String mobileNumber;
+
+    // Historical signup evidence only. Older accounts have no recorded channel.
+    @jakarta.persistence.Column(name = "signup_channel", length = 8)
+    private String signupChannel;
+
+    void setSignupChannel(String channel) { this.signupChannel = channel; }
+
     public CustomerAccount() {
     }
 
@@ -63,5 +72,13 @@ public class CustomerAccount {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getMobileNumber() {
+        return mobileNumber;
+    }
+
+    public void setMobileNumber(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
     }
 }

@@ -11,4 +11,8 @@ public interface CustomerAccountRepository
     Optional<CustomerAccount> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    Optional<CustomerAccount> findByMobileNumber(String mobileNumber);
+
+    boolean existsByMobileNumber(String mobileNumber);
 }

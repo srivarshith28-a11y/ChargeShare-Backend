@@ -59,13 +59,14 @@ public class AuthController {
         @NotBlank String otp
     ) {}
 
+    // Accept email address or mobile number.
     public record LoginRequest(
-        @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(max = 255) String email,
         @NotBlank String password
     ) {}
 
     public record OtpVerifyRequest(
-        @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(max = 255) String email,
         @NotBlank String otp
     ) {}
 
@@ -94,7 +95,7 @@ public class AuthController {
     public void oldSignup() {
         throw new ResponseStatusException(
             HttpStatus.GONE,
-            "Direct signup is disabled. Please use email OTP verification."
+            "Direct signup is disabled. Please verify by SMS or email."
         );
     }
 
@@ -102,81 +103,19 @@ public class AuthController {
     // HOST SIGNUP: REQUEST OTP
     // --------------------------------------------------
 
-    @PostMapping("/signup/otp/request")
-    public OtpChallengeResponse requestSignupOtp(
-            @Valid @RequestBody SignupRequest request) {
-
-        String email = normalizeEmail(request.email());
-
-        validateNewHostEmail(email);
-
-        String normalizedMobile =
-            PhoneNumberUtil.normalizeIndianMobile(request.mobileNumber());
-
-        OtpService.OtpChallengeInfo info = otpService.requestOtp(
-            email,
-            "HOST",
-            request.fullName().trim()
-        );
-
-        return new OtpChallengeResponse(
-            "A signup verification code was sent to " + email + ".",
-            email,
-            true,
-            info.expiresInSeconds(),
-            info.cooldownSeconds()
-        );
-    }
+    // Registration routes moved to SmsLoginController.
 
     // --------------------------------------------------
     // HOST SIGNUP: RESEND OTP
     // --------------------------------------------------
 
-    @PostMapping("/signup/otp/resend")
-    public OtpChallengeResponse resendSignupOtp(
-            @Valid @RequestBody SignupRequest request) {
 
-        return requestSignupOtp(request);
-    }
 
     // --------------------------------------------------
     // HOST SIGNUP: VERIFY OTP AND CREATE ACCOUNT
     // --------------------------------------------------
 
-    @PostMapping("/signup/otp/verify")
-    public AuthResponse verifySignupOtp(
-            @Valid @RequestBody SignupVerifyRequest request) {
 
-        String email = normalizeEmail(request.email());
-
-        validateNewHostEmail(email);
-
-        String normalizedMobile =
-            PhoneNumberUtil.normalizeIndianMobile(request.mobileNumber());
-
-        // Verify OTP before saving the account.
-        otpService.verifyOtp(email, "HOST", request.otp());
-
-        HostAccount account = new HostAccount(
-            request.fullName().trim(),
-            email,
-            passwordEncoder.encode(request.password()),
-            normalizedMobile
-        );
-
-        HostAccount saved = hostAccountRepository.save(account);
-
-        String token = jwtService.generateToken(saved);
-
-        return new AuthResponse(
-            "Host account created and email verified successfully.",
-            saved.getId(),
-            saved.getFullName(),
-            saved.getEmail(),
-            saved.getMobileNumber(),
-            token
-        );
-    }
 
     // --------------------------------------------------
     // BLOCK OLD PASSWORD-ONLY LOGIN
@@ -191,7 +130,7 @@ public class AuthController {
     }
 
     // --------------------------------------------------
-    // HOST LOGIN: REQUEST OTP
+    // HOST LOGIN: EMAIL OR MOBILE NUMBER
     // --------------------------------------------------
 
     @PostMapping("/otp/request")
@@ -200,6 +139,7 @@ public class AuthController {
 
         HostAccount account = authenticateHostCredentials(request);
 
+        // Always send OTP to the registered email.
         OtpService.OtpChallengeInfo info = otpService.requestOtp(
             account.getEmail(),
             "HOST",
@@ -235,16 +175,24 @@ public class AuthController {
     public AuthResponse verifyLoginOtp(
             @Valid @RequestBody OtpVerifyRequest request) {
 
-        String email = normalizeEmail(request.email());
+        HostAccount account = findHostByIdentifier(
+            request.email()
+        );
 
-        HostAccount account = hostAccountRepository
-            .findByEmailIgnoreCase(email)
-            .orElseThrow(() -> new ResponseStatusException(
+        if (account == null) {
+            throw new ResponseStatusException(
                 HttpStatus.UNAUTHORIZED,
-                "Host account not found for this email."
-            ));
+                "Invalid login details or verification code."
+            );
+        }
 
-        otpService.verifyOtp(email, "HOST", request.otp());
+        // Verify OTP against the registered email,
+        // even when the host entered a mobile number.
+        otpService.verifyOtp(
+            account.getEmail(),
+            "HOST",
+            request.otp()
+        );
 
         String token = jwtService.generateToken(account);
 
@@ -259,10 +207,11 @@ public class AuthController {
     }
 
     // --------------------------------------------------
-    // HELPER METHODS
+    // VALIDATE UNIQUE HOST EMAIL
     // --------------------------------------------------
 
     private void validateNewHostEmail(String email) {
+
         if (hostAccountRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
@@ -271,30 +220,84 @@ public class AuthController {
         }
     }
 
+    // --------------------------------------------------
+    // VALIDATE UNIQUE HOST MOBILE NUMBER
+    // --------------------------------------------------
+
+    private void validateNewHostMobile(String mobileNumber) {
+
+        if (hostAccountRepository.existsByMobileNumber(
+                mobileNumber)) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "An account with this mobile number already exists."
+            );
+        }
+    }
+
+    // --------------------------------------------------
+    // FIND HOST USING EMAIL OR MOBILE NUMBER
+    // --------------------------------------------------
+
+    private HostAccount findHostByIdentifier(
+            String rawIdentifier) {
+
+        String identifier = rawIdentifier.trim();
+
+        if (identifier.contains("@")) {
+
+            return hostAccountRepository
+                .findByEmailIgnoreCase(
+                    normalizeEmail(identifier)
+                )
+                .orElse(null);
+        }
+
+        String mobileNumber;
+
+        try {
+            mobileNumber =
+                PhoneNumberUtil.normalizeIndianMobile(
+                    identifier
+                );
+        } catch (ResponseStatusException exception) {
+            return null;
+        }
+
+        return hostAccountRepository
+            .findByMobileNumber(mobileNumber)
+            .orElse(null);
+    }
+
+    // --------------------------------------------------
+    // AUTHENTICATE HOST PASSWORD
+    // --------------------------------------------------
+
     private HostAccount authenticateHostCredentials(
             LoginRequest request) {
 
-        String email = normalizeEmail(request.email());
+        HostAccount account = findHostByIdentifier(
+            request.email()
+        );
 
-        HostAccount account = hostAccountRepository
-            .findByEmailIgnoreCase(email)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid email or password."
-            ));
-
-        if (!passwordEncoder.matches(
-                request.password(),
-                account.getPassword())) {
+        if (account == null ||
+                !passwordEncoder.matches(
+                    request.password(),
+                    account.getPassword())) {
 
             throw new ResponseStatusException(
                 HttpStatus.UNAUTHORIZED,
-                "Invalid email or password."
+                "Invalid email, mobile number or password."
             );
         }
 
         return account;
     }
+
+    // --------------------------------------------------
+    // NORMALIZE EMAIL
+    // --------------------------------------------------
 
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);

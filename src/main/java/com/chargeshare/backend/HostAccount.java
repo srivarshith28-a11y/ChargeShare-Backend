@@ -28,6 +28,12 @@ public class HostAccount {
     @Column(name = "mobile_number", length = 20)
     private String mobileNumber;
 
+    // Historical signup evidence only. Older accounts have no recorded channel.
+    @jakarta.persistence.Column(name = "signup_channel", length = 8)
+    private String signupChannel;
+
+    void setSignupChannel(String channel) { this.signupChannel = channel; }
+
     public HostAccount() {
     }
 

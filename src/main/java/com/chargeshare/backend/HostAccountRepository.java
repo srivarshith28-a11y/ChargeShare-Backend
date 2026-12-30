@@ -11,4 +11,8 @@ public interface HostAccountRepository
     Optional<HostAccount> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    Optional<HostAccount> findByMobileNumber(String mobileNumber);
+
+    boolean existsByMobileNumber(String mobileNumber);
 }
